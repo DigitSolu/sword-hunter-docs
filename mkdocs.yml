@@ -1,0 +1,84 @@
+site_name: Sword Hunter — Design Docs
+site_description: Design documentation and technical specification for the Sword Hunter game prototype
+site_author: DigitSolu
+repo_url: https://github.com/DigitSolu/sword-hunter-docs
+repo_name: DigitSolu/sword-hunter-docs
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  palette:
+    primary: red
+    accent: deep orange
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.indexes
+    - content.code.copy
+    - content.tabs.link
+    - toc.integrate
+  icon:
+    logo: material/sword-cross
+    repo: fontawesome/brands/github
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/DigitSolu/game-prototype
+  generator: false
+
+copyright: Copyright &copy; 2026 DigitSolu
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.emoji
+  - toc:
+      permalink: true
+  - tables
+  - footnotes
+  - def_list
+
+plugins:
+  - search
+
+nav:
+  - Home: index.md
+  - Game Overview:
+    - Concept & Vision: overview/concept.md
+    - Core Gameplay Loop: overview/gameplay-loop.md
+    - Controls: overview/controls.md
+  - Game Mechanics:
+    - Combat System: mechanics/combat.md
+    - Enemy System: mechanics/enemies.md
+    - Wave System: mechanics/waves.md
+    - Upgrade System: mechanics/upgrades.md
+    - Scoring & Progression: mechanics/progression.md
+  - Technical Architecture:
+    - Project Structure: architecture/project-structure.md
+    - Scene Tree: architecture/scene-tree.md
+    - Autoload Singletons: architecture/autoloads.md
+    - Signal Flow: architecture/signals.md
+  - Script Reference:
+    - Constants: scripts/constants.md
+    - Globals: scripts/globals.md
+    - Game State: scripts/game_state.md
+    - Main Controller: scripts/main.md
+    - Player: scripts/player.md
+    - Enemy: scripts/enemy.md
+    - Enemy Spawner: scripts/enemy_spawner.md
+  - Asset Pipeline:
+    - Sprite System: assets/sprite-system.md
+    - Character Sets: assets/characters.md
+    - Animation Setup: assets/animations.md
+  - Development:
+    - Setup Guide: development/setup.md
+    - Future Roadmap: development/roadmap.md
