@@ -4,7 +4,7 @@
 **Extends:** `CharacterBody2D`  
 **Group:** `player`
 
-The player character handles horizontal movement (keyboard + touch drag), area-based attacks with cooldown, damage/hit reactions, healing, death sequence, runtime animation setup, and stat updates.
+The player character handles horizontal movement (keyboard + touch drag), gesture-based combat (tap = attack, swipe = dash), damage/hit reactions (with invincibility during dash), healing, death sequence, runtime animation setup, and stat updates.
 
 ## Scene Structure
 
@@ -22,6 +22,42 @@ The player character handles horizontal movement (keyboard + touch drag), area-b
 |:---------|:-----|:--------|:------------|
 | `can_attack` | `bool` | `true` | Cooldown gate — prevents attack spam |
 | `is_dead` | `bool` | `false` | Set to `true` when health reaches 0 |
+| `is_dashing` | `bool` | `false` | Whether the dash is currently in progress |
+| `invincible` | `bool` | `false` | Damage immunity — active during dash |
+| `dash_direction` | `Vector2` | `ZERO` | Normalized direction of the current dash |
+| `dash_distance_remaining` | `float` | `0.0` | Pixels remaining in the current dash |
+| `can_dash` | `bool` | `true` | Cooldown gate for dash ability |
+| `touch_active` | `bool` | `false` | Whether a finger is currently held on screen |
+| `touch_start_pos` | `Vector2` | `ZERO` | Position where the current touch began |
+| `touch_start_time` | `float` | `0.0` | Timestamp when the current touch began |
+| `touch_current_pos` | `Vector2` | `ZERO` | Current finger position (updated by drag events) |
+| `pre_dash_animation` | `String` | `"idle"` | Animation to restore after dash ends |
+
+## Gesture Recognition System
+
+All touch input is handled in `_input(event)` through three event types:
+
+### Touch DOWN (`InputEventScreenTouch.pressed == true`)
+Records `touch_start_pos`, `touch_start_time`, and `touch_current_pos`. Sets `touch_active = true`.
+
+### Touch DRAG (`InputEventScreenDrag`)
+Updates `touch_current_pos` — used by `_physics_process` to steer the player horizontally while the finger is held.
+
+### Touch UP (`InputEventScreenTouch.pressed == false`)
+Evaluates the gesture:
+
+1. **Swipe** — If finger movement ≥ `SWIPE_DISTANCE_THRESHOLD` (60px) AND elapsed time ≤ `SWIPE_TIME_THRESHOLD` (0.3s) → triggers `_start_dash()` in the swipe direction.
+2. **Tap** — If finger movement < `TAP_MOVEMENT_THRESHOLD` (40px) → triggers `_try_attack()`.
+3. **Drag** — Otherwise (slow sustained movement) → no action on release. Movement was already handled during the drag.
+
+```
+Touch events in _input():
+  DOWN ──→ record start ──→ set touch_active = true
+  DRAG ──→ update position ──→ (physics: move toward it)
+  UP ──→ movement ≥ 60px & time ≤ 0.3s? → DASH
+       └─→ movement < 40px? → ATTACK
+       └─→ otherwise → nothing (was a drag)
+```
 
 ## Movement System
 
@@ -31,23 +67,18 @@ Movement is processed in `_physics_process(delta)` and supports two input method
 
 | Action | Key | Effect |
 |:-------|:----|:-------|
-| `move_left` | A key | Move character left |
-| `move_right` | D key | Move character right |
-
-The `move_left` action also includes mouse button 1 and screen drag events for editor testing.
+| `move_left` | A | Move character left |
+| `move_right` | D | Move character right |
 
 ### Touch/Drag Controls
 
-The `touch` action, which includes `InputEventScreenDrag` and `InputEventScreenTouch`, is checked in `_physics_process`. When the touch is active:
+When `touch_active == true`, the player moves horizontally toward `touch_current_pos.x` with a 10-pixel dead zone:
 
 ```gdscript
-var touch_pos = get_global_mouse_position()
-var diff = touch_pos.x - position.x
+var diff = touch_current_pos.x - position.x
 if abs(diff) > 10:
     move_dir.x = sign(diff)
 ```
-
-The player moves horizontally toward the touch/mouse position with a 10-pixel dead zone to prevent jitter.
 
 ### Screen Bounds
 
@@ -60,7 +91,7 @@ var max_x = Constants.SCREEN_W - half_width
 position.x = clamp(position.x, min_x, max_x)
 ```
 
-The player's Y position is fixed (set by `main.gd` to `Constants.PLAYER_Y = 1600`).
+The player's Y position is fixed (set by `main.gd` to `Constants.PLAYER_Y = 1600`) during normal movement. During a dash, Y is clamped to `[0, SCREEN_H]`.
 
 ### Facing Direction
 
@@ -69,14 +100,64 @@ The sprite is flipped horizontally to face the movement direction:
 - `move_dir.x < 0` → `sprite.flip_h = true` (facing left)
 - `move_dir.x > 0` → `sprite.flip_h = false` (facing right)
 
+## Dash System
+
+### Trigger
+- **Touch:** Quick swipe gesture (≥ 60px in ≤ 0.3s)
+- **Desktop:** Shift + direction key (A/D/W/S or arrows)
+
+### `_start_dash(direction: Vector2)`
+
+If `can_dash` is `false` (cooldown active) or already dashing, returns early. Otherwise:
+
+1. Sets `is_dashing = true`, `invincible = true`, `can_dash = false`.
+2. Sets `dash_direction = direction.normalized()`, `dash_distance_remaining = DASH_DISTANCE`.
+3. Disables `attack_area.monitoring` — no attacks during dash.
+4. Saves current animation name and plays "walk" at 1.5x speed.
+
+### Dash Movement (`_physics_process`)
+
+While `is_dashing == true`:
+
+```gdscript
+velocity = dash_direction * Constants.DASH_SPEED
+move_and_slide()
+dash_distance_remaining -= abs(velocity.length() * delta)
+
+# Clamp to screen bounds
+position.x = clamp(position.x, half_width, SCREEN_W - half_width)
+position.y = clamp(position.y, 0.0, SCREEN_H)
+
+if dash_distance_remaining <= 0.0:
+    _end_dash()
+return  # skip normal movement
+```
+
+### `_end_dash()`
+
+1. Resets `is_dashing = false`, `invincible = false`.
+2. Re-enables `attack_area.monitoring = true`.
+3. Restores animation to pre-dash state.
+4. Starts 1.5s cooldown timer, then sets `can_dash = true`.
+
+### Dash Constants
+
+| Constant | Value | Description |
+|:---------|:------|:------------|
+| `DASH_SPEED` | 2000 | Speed in px/s during dash |
+| `DASH_DISTANCE` | 300 | Total distance covered in one dash (px) |
+| `DASH_COOLDOWN` | 1.5 | Seconds before dash can be used again |
+| `SWIPE_DISTANCE_THRESHOLD` | 60 | Minimum finger movement (px) to register as a swipe |
+| `SWIPE_TIME_THRESHOLD` | 0.3 | Max seconds for a swipe gesture |
+| `TAP_MOVEMENT_THRESHOLD` | 40 | Max finger movement (px) to register as a tap |
+
 ## Attack System
 
 ### Trigger
 
-Attacks can be triggered in two ways, both handled in `_input(event)`:
-
-1. **Keyboard:** `attack` action (Space key or mouse button 1).
-2. **Touch:** Any `InputEventScreenTouch` with `pressed == true` (tap anywhere).
+Attacks are triggered by:
+1. **Tap gesture** — Touch UP with < 40px movement (detected in `_input`).
+2. **Keyboard** — `attack` action (Space key or mouse left click).
 
 ### `_try_attack()`
 
@@ -98,7 +179,7 @@ If `can_attack` is false (cooldown active), the function returns early. Otherwis
 
 ### `take_damage(amount: float)`
 
-Called by enemies when they attack the player. If `is_dead`, returns early. Otherwise:
+Called by enemies when they attack the player. Returns early if `is_dead` **or** `invincible` (dashing). Otherwise:
 
 1. Subtracts `amount` from `game_state.player_current_hp`.
 2. Emits `player_damaged` signal with the damage amount and remaining HP.

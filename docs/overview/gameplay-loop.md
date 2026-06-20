@@ -2,27 +2,30 @@
 
 ## Overview
 
-The gameplay loop of Sword Hunter is a tight cycle of combat, survival, and upgrade selection. Each run begins at wave 1 and continues until the player's health is depleted. The loop repeats at an increasingly difficult pace, demanding smart positioning and upgrade choices.
+The gameplay loop of Sword Hunter is a tight cycle of combat, survival, and upgrade selection. Each run begins at wave 1 and continues until the player's health is depleted. The loop repeats at an increasingly difficult pace, demanding smart positioning, precise tapping, and well-timed dashes.
 
 ## Step-by-Step Loop
 
 ```mermaid
 flowchart TD
     A[🏁 Run Start] --> B[👾 Enemies Spawn from Top]
-    B --> C{Enemy in Range?}
-    C -->|Yes| D[⚔️ Auto-Attack]
-    C -->|No| E[👆 Tap to Attack / Position]
-    D --> F{All Enemies Dead?}
-    E --> B
-    F -->|No| B
-    F -->|Yes| G[⬆️ Upgrade Screen: Choose 1 of 3]
-    G --> H[📈 Next Wave — Harder Enemies]
-    H --> B
-    D --> I{Player HP ≤ 0?}
-    I -->|Yes| J[💀 Game Over]
-    I -->|No| F
-    J --> K[🔄 Try Again]
-    K --> A
+    B --> C{Player Taps?}
+    C -->|Yes| D[⚔️ Attack Swing]
+    C -->|No| E{Player Swipes?}
+    E -->|Yes| F[💨 Dash with Invincibility]
+    E -->|No| G[↔️ Drag to Position]
+    D --> H{All Enemies Dead?}
+    F --> H
+    G --> B
+    H -->|No| B
+    H -->|Yes| I[⬆️ Upgrade Screen: Choose 1 of 3]
+    I --> J[📈 Next Wave — Harder Enemies]
+    J --> B
+    D --> K{Player HP ≤ 0?}
+    K -->|Yes| L[💀 Game Over]
+    K -->|No| H
+    L --> M[🔄 Try Again]
+    M --> A
 ```
 
 ## Detailed Breakdown
@@ -33,13 +36,15 @@ The player character starts centered at the bottom of the screen. Movement is re
 ### 2. Enemies Spawn from Top and Descend
 Enemies appear at the top edge of the screen and move downward at varying speeds. Each wave introduces more enemies and tougher compositions. A brief **2-second delay** between waves gives the player time to read the battlefield and position.
 
-### 3. Combat — Auto-Attack and Tap-to-Attack
+### 3. Combat — Tap to Attack, Swipe to Dash
 
 | Action | Trigger | Effect |
 |:-------|:--------|:-------|
-| Auto-attack | Enemy enters attack range (a horizontal arc in front of the player) | The hero swings automatically, dealing base damage |
-| Tap-to-attack | Player taps directly on an enemy sprite | A faster, targeted strike that deals bonus damage or critical hit |
-| Dash attack (planned) | Hold on the player, flick toward an enemy | Lunge forward, dealing high damage and closing distance |
+| Basic attack | Tap anywhere on screen | The hero swings, dealing base damage to all enemies in range |
+| Dash | Quick swipe (≥ 60px, ≤ 0.3s) | Lunge in swipe direction with invincibility |
+| Movement | Hold and drag | Move character horizontally |
+
+There is **no auto-attack** — every swing requires a deliberate tap. The dash is your primary defensive tool, granting brief invincibility to escape enemy attacks.
 
 ### 4. Wave Completion
 When all enemies on screen are defeated, the wave is cleared. A brief victory pause occurs, then the upgrade screen appears.
@@ -50,11 +55,11 @@ The player is presented with **3 randomly chosen upgrades** from a pool of 6 typ
 | Upgrade Type | Effect |
 |:-------------|:-------|
 | ❤️ Max Health | Increases maximum HP and heals a portion of current HP |
-| ⚡ Attack Speed | Reduces auto-attack cooldown |
+| ⚡ Attack Speed | Reduces attack cooldown |
 | 🗡️ Damage | Increases base attack damage |
-| 🛡️ Defense | Reduces incoming damage per hit |
 | 🏃 Move Speed | Increases horizontal drag movement speed |
-| 🔥 AoE | Adds a damage splash effect to attacks |
+| 🩸 Life Steal | Heal a percentage of damage dealt per hit |
+| 📏 Range | Extends the attack detection arc |
 
 The player selects exactly **one**. Unchosen upgrades are discarded and may reappear in future selections.
 

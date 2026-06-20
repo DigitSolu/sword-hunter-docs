@@ -1,6 +1,6 @@
 # Combat System
 
-The player character auto-targets and attacks enemies within range via an `Area2D` overlap check. Combat is triggered by player input — either a tap (touch) or a dedicated attack button — and proceeds through a cooldown-gated hit flow.
+The player attacks by tapping or using the attack action. There is **no auto-attack** — every swing requires active input. Combat is cooldown-gated with an area-overlap hit check.
 
 ---
 
@@ -8,14 +8,14 @@ The player character auto-targets and attacks enemies within range via an `Area2
 
 The full hit flow from player input to damage application:
 
-1. **Input Detection** — `player.gd:_input()` catches the `attack` action or a touch event.
+1. **Input Detection** — `player.gd:_input()` catches a tap gesture (touch down → up, < 40px movement) or the `attack` input action (Space/click on desktop).
 2. **Cooldown Gate** — `_try_attack()` checks the `can_attack` boolean. If `false`, the attack is skipped.
 3. **Attack Lock** — `can_attack` is set to `false`.
 4. **Visual Effect** — The attack animation plays and the `SlashEffect` GPUParticles2D restarts.
 5. **Overlap Check** — `attack_area.has_overlapping_bodies()` queries the `AttackArea` Area2D.
 6. **Enemy Iteration** — Each overlapping body is checked: must be in group `"enemy"` and have `take_damage()`.
 7. **Damage Application** — Calls `body.take_damage(game_state.player_attack_damage)`.
-8. **Life Steal** — If `player_life_steal > 0`, a heal for `damage * life_steal %` is applied (capped at max HP).
+8. **Life Steal** — If `player_life_steal > 0`, a heal for `damage × life_steal %` is applied (capped at max HP).
 9. **Cooldown Reset** — A `SceneTreeTimer` of duration `player_attack_cooldown` is awaited, then `can_attack` is restored to `true`.
 
 ### GDScript: Attack Flow
@@ -50,12 +50,47 @@ func _try_attack():
 
 ---
 
+## Dash System
+
+The player can dash in any direction by swiping quickly (≥ 60px movement in ≤ 0.3s). On desktop, use **Shift + direction key**.
+
+### Dash Mechanics
+
+| Property | Value |
+|:---------|:------|
+| Dash Speed | 2000 px/s |
+| Dash Distance | 300 px |
+| Cooldown | 1.5 s |
+| Invincibility | Full immunity during dash |
+| Attack area | Disabled during dash, re-enabled on completion |
+
+### GDScript: Dash Flow
+
+```gdscript
+func _start_dash(direction: Vector2):
+    if not can_dash or is_dashing:
+        return
+
+    is_dashing = true
+    invincible = true
+    can_dash = false
+    dash_direction = direction.normalized()
+    dash_distance_remaining = Constants.DASH_DISTANCE
+    attack_area.monitoring = false
+    sprite.play("walk")
+    sprite.speed_scale = 1.5  # faster during dash
+```
+
+Post-dash: `invincible` resets to `false`, `monitoring` re-enabled, animation restored to idle, 1.5s cooldown timer starts before `can_dash = true`.
+
+---
+
 ## Attack Area
 
 The `AttackArea` is an `Area2D` child of the player scene with a rectangular `CollisionShape2D`.
 
 | Property | Value |
-|---|---|
+|:---------|:------|
 | Shape type | `RectangleShape2D` |
 | Width | `player_attack_range` (default: 180, scales with Range upgrades) |
 | Height | Fixed (covers player's vertical attack zone) |
@@ -73,20 +108,21 @@ func _setup_attack_area():
 
 ## Player Taking Damage
 
-When an enemy reaches **ATTACKING** state, it fires an internal `AttackTimer` that calls `player.take_damage()` on timeout.
+When an enemy reaches **ATTACKING** state, it fires an internal `AttackTimer` that calls `player.take_damage()` on timeout. Damage is **ignored** during the dash invincibility window.
 
 ### Damage Response Sequence
 
-1. **HP Reduction** — `game_state.player_current_hp -= amount`
-2. **Signal Emission** — `globals.player_damaged.emit(amount, remaining_hp)` (drives UI health bar updates)
-3. **Damage Flash** — Sprite modulate set to `Color.RED` for 0.1s, then back to `Color.WHITE`
-4. **Screen Shake** — Calls `Main.shake_screen(0.15, 8.0)` for a small camera jolt
-5. **Death Check** — If HP reaches 0, `_die()` is called
+1. **Invincibility Check** — If `is_dead` or `invincible` (during dash), return immediately — no damage taken.
+2. **HP Reduction** — `game_state.player_current_hp -= amount`
+3. **Signal Emission** — `globals.player_damaged.emit(amount, remaining_hp)` (drives UI health bar updates)
+4. **Damage Flash** — Sprite modulate set to `Color.RED` for 0.1s, then back to `Color.WHITE`
+5. **Screen Shake** — Calls `Main.shake_screen(0.15, 8.0)` for a small camera jolt
+6. **Death Check** — If HP reaches 0, `_die()` is called
 
 ```gdscript
 func take_damage(amount: float):
-    if is_dead:
-        return
+    if is_dead or invincible:
+        return  # Invincibility during dash
 
     game_state.player_current_hp -= amount
     globals.player_damaged.emit(amount, game_state.player_current_hp)
@@ -149,13 +185,16 @@ func shake_screen(duration: float, strength: float):
 ## Base Player Stats
 
 | Stat | Base Value | Affected By |
-|---|---|---|
+|:-----|:-----------|:------------|
 | Max HP | 100 | MAX_HEALTH upgrade |
 | Move Speed | 400 px/s | MOVE_SPEED upgrade |
 | Attack Damage | 15 | ATTACK_POWER upgrade |
 | Attack Range | 180 px | ATTACK_RANGE upgrade |
 | Attack Cooldown | 0.4 s | ATTACK_SPEED upgrade |
 | Life Steal | 0% | LIFE_STEAL upgrade |
+| Dash Distance | 300 px | Fixed |
+| Dash Cooldown | 1.5 s | Fixed |
+| Dash Speed | 2000 px/s | Fixed |
 
 ---
 

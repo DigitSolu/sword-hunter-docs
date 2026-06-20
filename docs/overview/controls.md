@@ -4,9 +4,19 @@
 
 Sword Hunter uses a **touch-first** input scheme designed for portrait-mode mobile play. All interactions are built around direct touch gestures — there are no virtual buttons or joysticks.
 
+Three gestures drive all player actions: **tap**, **drag**, and **swipe**. The gesture recognizer distinguishes them by movement distance and duration.
+
+### Gesture Recognition
+
+| Gesture | Condition | Action |
+|:--------|:----------|:-------|
+| **Tap** | Touch down → touch up, finger movement < 40px | Basic attack |
+| **Swipe** | Touch down → finger moves ≥ 60px in ≤ 0.3s | Dash in swipe direction (invincible) |
+| **Drag** | Touch down → hold and move finger slowly | Move character horizontally |
+
 ### Movement — Drag Left / Right
 
-The player drags horizontally anywhere on the screen's bottom half to move the character. The character follows the drag position along the X axis. Lifting the finger keeps the character at the last dragged position.
+Drag anywhere on the screen to move the character horizontally. The character follows the finger position along the X axis. Lift the finger to stop.
 
 - Drag **left** → character moves left
 - Drag **right** → character moves right
@@ -14,58 +24,46 @@ The player drags horizontally anywhere on the screen's bottom half to move the c
 
 ### Attack — Tap
 
-The player can attack in two ways:
+Tap anywhere on the screen (quick touch & release with minimal finger movement) to perform a basic attack. The character swings in the direction they're facing, hitting all enemies within the attack arc.
 
-**Auto-Attack (passive):** When an enemy enters the attack range (a horizontal arc in front of the character), the character automatically swings. This is the default combat mode.
+- There is **no auto-attack** — you must tap to swing
+- Attack has a cooldown (default 0.4s, reduced by the **Attack Speed** upgrade)
+- The attack arc width scales with the **Attack Range** upgrade
 
-**Tap-to-Attack (active):** The player can tap directly on an enemy sprite to execute a faster, targeted attack. This deals bonus damage and can interrupt enemy actions. This is the primary skill-expression mechanic.
+### Dash — Swipe
+
+Flick your finger quickly across the screen (≥ 60px movement in ≤ 0.3s) to dash in the swipe direction. The character lunges 300px at high speed.
+
+- **Invincibility** during the dash — you cannot take damage
+- Dash has a **1.5-second cooldown**
+- Dash direction is 2D — flick up, down, left, right, or diagonally
+- The attack area is disabled during the dash
 
 | Gesture | Action | Priority |
 |:--------|:-------|:---------|
-| Drag anywhere on bottom half of screen | Move character horizontally | Always active |
-| Tap on an enemy | Targeted attack | Overrides auto-attack for one swing |
-| Tap on empty space | No action | (Reserved for future expansion) |
-| Hold + flick toward enemy (planned) | Directional dash attack | Overrides movement during execution |
-
-### Planned: Directional Dash Attack
-
-A future control enhancement will add a **hold-and-flick** gesture:
-
-1. **Hold** your finger on the screen (anywhere)
-2. **Flick** toward an enemy
-3. The character performs a **lunge attack** in that direction, dealing high damage
-
-This adds depth to positioning and creates a risk/reward dynamic — the player commits to a direction and cannot cancel once the dash begins.
+| Tap anywhere on screen | Basic attack | Triggers on quick touch-release |
+| Drag anywhere on screen | Move character horizontally | Continuous during finger hold |
+| Quick swipe (≥ 60px, ≤ 0.3s) | Dash with invincibility | Overrides movement during execution |
 
 ## Godot Input Map
 
-The following input actions are defined in the Godot **Input Map** and bound to touch events.
+| Input Action | Event Binding | Notes |
+|:-------------|:-------------|:------|
+| `move_left` | KEY_A | Keyboard only |
+| `move_right` | KEY_D | Keyboard only |
+| `attack` | Space / Mouse left click | Keyboard/mouse attack (desktop testing) |
 
-| Input Action | Event Binding | Gesture | Notes |
-|:-------------|:-------------|:--------|:------|
-| `move_left` | `ui_left` (keyboard) / Screen drag < -threshold | Drag finger left | Touch threshold prevents accidental movement |
-| `move_right` | `ui_right` (keyboard) / Screen drag > +threshold | Drag finger right | Same threshold as move_left |
-| `attack` | Mouse left click / Touch press on enemy area | Tap enemy sprite | Raycast from touch position checks for enemy collisions |
-| `touch` | Touch screen press (any position) | Raw touch down | Used for gesture start detection, shared by drag and tap handlers |
-| `dash` (planned) | Long press + drag release | Hold and flick | Gesture recognition: if touch duration > 0.3s and drag velocity > threshold, trigger dash |
-
-### Implementation Notes
-
-- **Touch priority** is managed by gesture duration and movement distance:
-  - Short touch (< 0.3s, minimal movement) → **tap** (attack)
-  - Long touch with movement (> 0.3s, drag threshold exceeded) → **drag** (move)
-  - Long touch with flick release (> 0.3s, high velocity on release) → **dash** (planned)
-- All touch detection uses Godot's `InputEventScreenTouch` and `InputEventScreenDrag` events.
-- Keyboard bindings (`ui_left`, `ui_right`, mouse click) are provided for desktop testing during development.
+Touch gesture recognition is handled entirely in `player.gd:_input()` via `InputEventScreenTouch` and `InputEventScreenDrag` events — no input map actions are needed for touch controls.
 
 ## Testing Controls on Desktop
 
-For development and debugging, the game also supports keyboard and mouse:
+For development and debugging:
 
 | Desktop Input | Equivalent Touch Gesture |
 |:--------------|:-------------------------|
 | A / Left Arrow | Drag left |
 | D / Right Arrow | Drag right |
-| Left mouse click (on enemy) | Tap to attack |
-| Space | Auto-attack trigger (debug) |
-| Mouse hold + drag | Hold and flick dash (planned, debug) |
+| Left mouse click | Tap to attack |
+| Space | Tap to attack (debug) |
+| **Shift + A/D/W/S or arrows** | Dash in that direction |
+| Mouse drag | Drag to move |
