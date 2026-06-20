@@ -23,6 +23,14 @@ Each sword's ultimate power provides a special combat effect:
 | **Life Stealer** | Heal burst — restore a large percentage of HP | Sustain, long runs |
 | **Whirlwind** | Spin attack — continuous AoE damage while moving | Area denial |
 
+### Named Swords
+
+The original game features named swords with unique visual identities. Examples include **"Sword Light"** (seen in gameplay footage at Boss 7). Each sword has a distinct appearance and ultimate effect.
+
+### Sword Ultimate Gauge
+
+Sword ultimate powers are activated via a **gauge** that fills over time or through combat actions (hitting enemies, taking damage). When the gauge is full, the player can trigger the ultimate for a powerful effect, after which the gauge resets and begins filling again.
+
 ### Sword Rarity
 
 Swords follow a rarity tier system:

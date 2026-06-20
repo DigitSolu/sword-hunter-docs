@@ -9,12 +9,28 @@ Five distinct enemy types exist in Sword Hunter, each with unique stats and beha
 ### Stats Table
 
 | Type | HP | Speed (px/s) | Damage | Score | Role |
-|---|---|---|---|---|---|
-| GRUNT | 20 | 80 | 8 | 10 | Standard melee unit |
+|:-----|:---|:-------------|:-------|:------|:-----|
+| GRUNT | 20 | 80 | 8 | 10 | Standard melee unit (thugs) |
 | SPEEDY | 12 | 180 | 5 | 15 | Fast flanker, low durability |
 | TANK | 80 | 40 | 20 | 30 | Slow heavy hitter |
 | BOMBER | 10 | 100 | 35 | 20 | Glass cannon, high burst |
 | BOSS | 300 | 50 | 25 | 100 | Wave boss, massive HP pool |
+
+### Original Game Context
+
+In the original **Sword Hunter by Potato Play**, enemies are themed as:
+- **Thugs** — Standard street-level enemies encountered in early chapters
+- **Rival gang members** — Tougher variants found in mid-game stages
+- **Elite variants** — Stronger versions of standard enemies with unique abilities
+- **Bosses** — Powerful named enemies with unique mechanics (e.g., **"BOSS 7 - Robot MARK GANSO"**, fought in Chapter 7)
+
+### Future Boss Mechanics
+
+Based on the original game, bosses should have:
+- **Unique attack patterns** — Different from standard enemy AI
+- **Weak points** — Strategic targeting for bonus damage
+- **Multiple phases** — Health-gated behavior changes
+- **Special rewards** — Guaranteed sword/skill/gear drops on first clear
 
 ### Constants Definition
 
@@ -193,9 +209,21 @@ func _setup_animations(char_name: String) -> void:
 
 ---
 
-## Wave Composition
+## Stage Structure (Original Game)
 
-Enemy composition changes as waves progress, governed by `enemy_spawner.gd:_spawn_enemy()`:
+In the original game, stages are organized into **Chapters** and **Stages**:
+
+| Chapter | Stages | Description |
+|:--------|:-------|:------------|
+| Chapter 1 | 1-3 to 1-10+ | Introductory stages, basic thugs |
+| Chapter 2-3 | Multiple stages | New enemy types, gear introduction |
+| Chapter 4 | 1-10 | Mid-game difficulty spike |
+| Chapter 5-6 | Multiple stages | Advanced enemies, skill combinations |
+| Chapter 7+ | 1-20 | End-game content, bosses like "Robot MARK GANSO" |
+
+### Wave Spawning
+
+Wave composition changes as waves progress, governed by `enemy_spawner.gd:_spawn_enemy()`:
 
 ### Early Waves (1–2)
 
