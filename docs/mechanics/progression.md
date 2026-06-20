@@ -1,15 +1,19 @@
 # Scoring & Progression
 
-Score accumulates from enemy kills and persists between runs via a high score file. The game ends when the player's HP reaches 0, at which point the final score and all-time best are displayed.
+The original Sword Hunter features multiple progression layers that persist across runs. This page documents the current prototype's scoring system and the planned full progression for the original game.
 
 ---
 
-## Scoring
+## Current Prototype: Score & High Score
+
+Score accumulates from enemy kills and persists between runs via a high score file. The game ends when the player's HP reaches 0, at which point the final score and all-time best are displayed.
+
+### Scoring
 
 Each enemy type awards a fixed score value on death, defined in `constants.gd`:
 
 | Enemy Type | Score Value |
-|---|---|
+|:-----------|:------------|
 | GRUNT | 10 |
 | SPEEDY | 15 |
 | TANK | 30 |
@@ -38,13 +42,11 @@ func add_score(points: int):
 
 The `score_changed` signal drives the in-game UI score display in real time.
 
----
-
-## High Score Persistence
+### High Score Persistence
 
 High scores are saved to `user://highscore.dat` using Godot's `FileAccess` serialization protocol.
 
-### Saving
+#### Saving
 
 On player death, `Main.gd:_on_player_died()` calls `game_state.save_high_score()`:
 
@@ -58,9 +60,9 @@ func save_high_score():
             file.close()
 ```
 
-The score is only written to disk if it exceeds the current high score — no new file is created for a failed run.
+The score is only written to disk if it exceeds the current high score.
 
-### Loading
+#### Loading
 
 On game start, `game_state.gd:_ready()` calls `_load_high_score()`:
 
@@ -76,30 +78,97 @@ If no high score file exists (first launch), `high_score` remains at its default
 
 ---
 
-## Game State Reset
+## Original Game: Full Progression Systems
 
-When a new game begins, `game_state.reset()` restores all player stats to their base values:
+The original **Sword Hunter by Potato Play** features multiple progression layers beyond simple score chasing. These are documented here for future implementation.
 
-```gdscript
-func reset():
-    score = 0
-    current_wave = 0
-    enemies_in_wave = 0
-    enemies_killed_in_wave = 0
-    player_max_hp = Constants.PLAYER_MAX_HP         # 100
-    player_current_hp = Constants.PLAYER_MAX_HP     # 100
-    player_speed = Constants.PLAYER_BASE_SPEED      # 400
-    player_attack_damage = Constants.PLAYER_BASE_ATTACK_DAMAGE   # 15
-    player_attack_range = Constants.PLAYER_BASE_ATTACK_RANGE     # 180
-    player_attack_cooldown = Constants.PLAYER_BASE_ATTACK_COOLDOWN  # 0.4
-    player_life_steal = 0.0
+### 1. Swords (Weapons)
+
+| Feature | Description |
+|:--------|:------------|
+| **Multiple swords** | Earn and equip different swords, each with unique stats and an **ultimate power** |
+| **Ultimate powers** | Active abilities like fire AoE, freeze, lightning strike, invisibility, heal, spin attack |
+| **Rarity tiers** | Common (white) → Rare (blue) → Epic (purple) → Legendary (gold) |
+| **Acquisition** | Enemy drops, boss rewards, stage completion, in-app purchases |
+| **Slot** | Equip one sword at a time; swap between runs |
+
+See [Swords & Weapons](swords.md) for detailed sword archetypes and mechanics.
+
+### 2. Skills
+
+| Feature | Description |
+|:--------|:------------|
+| **Active skills** | Collectible abilities that aid in battle with diverse effects |
+| **Combination** | Skills can be combined for synergies and enhanced effects |
+| **Slots** | Equip a limited number of skills before each run |
+| **Acquisition** | Enemy drops, chests, stage rewards |
+
+### 3. Gear Sets
+
+| Feature | Description |
+|:--------|:------------|
+| **Equipment slots** | Armor, accessories, etc. with individual stats |
+| **Set bonuses** | Equipping matching set items grants bonus effects |
+| **Upgrade path** | Gear can be upgraded to improve base stats |
+| **Acquisition** | Stage rewards, boss drops, shop |
+
+### 4. Talents (Persistent)
+
+| Feature | Description |
+|:--------|:------------|
+| **Passive traits** | Permanent improvements to stats and unique abilities |
+| **Earn through play** | Gain talent points by playing and completing stages |
+| **Cross-run persistence** | Talents carry over between all runs |
+| **Build variety** | Choose which talents to invest in for different playstyles |
+
+### 5. Energy System
+
+| Feature | Description |
+|:--------|:------------|
+| **Stamina cost** | Each run costs energy points |
+| **Regeneration** | Energy regenerates over real time |
+| **Session design** | Encourages short, focused play sessions (5-15 min) |
+| **Energy cap** | Maximum energy storage with regeneration to cap |
+
+---
+
+## Progression Loop Diagram
+
+### Current Prototype
+```
+Run Start
+    → game_state.reset() → Wave 1 begins
+    → Kill enemies → add_score()
+    → Wave cleared → upgrade menu (pick 1 of 3)
+    → Next wave (harder) → ... loop until death ...
+    → Game over (score + high score)
+    → Restart → back to Run Start
 ```
 
-Note: `reset()` does **not** clear `high_score` — that value persists across all runs.
+### Original Game (Planned)
+```
+Meta Layer (persistent)
+    ├── Talent Tree — invest points, unlock passives
+    ├── Sword Collection — earn, upgrade, select
+    ├── Skill Collection — find, combine, equip
+    └── Gear Inventory — loot, upgrade, set bonuses
+
+Run Layer
+    → Spend energy to enter a stage
+    → Fight waves of enemies
+    → Earn coins, exp, equipment drops
+    → Clear stage → rewards screen
+    → Return to hub — upgrade gear, allocate talents
+    → Enter next stage (higher difficulty)
+    → ... loop until ...
+    → Game over (loss) → retain earned gear/talents
+```
 
 ---
 
 ## Game Over Flow
+
+### Current Prototype
 
 The complete death-to-restart sequence:
 
@@ -128,14 +197,12 @@ func _on_player_died():
     game_over_screen.show_game_over()
 ```
 
----
-
-## Game Over Screen
+### Game Over Screen
 
 The game over screen (`game_over.gd`, a `CanvasLayer`) displays:
 
 | Element | Content |
-|---|---|
+|:--------|:--------|
 | Title | "GAME OVER" |
 | Score | `Score: {current_score}` |
 | Best | `Best: {high_score}` |
@@ -157,7 +224,6 @@ func show_game_over():
 ### Restart
 
 The restart button calls `get_tree().reload_current_scene()`, which:
-
 1. Re-initializes the Main scene
 2. Calls `game_state.reset()` to clear all stats
 3. Starts a new game at wave 1 with base stats
@@ -168,22 +234,3 @@ func _on_restart_pressed():
     get_tree().paused = false
     get_tree().reload_current_scene()
 ```
-
----
-
-## Progression Loop Diagram
-
-```
-Run Start
-    → game_state.reset()
-    → Wave 1 begins
-    → Kill enemies → add_score()
-    → Wave cleared → upgrade menu
-    → Pick upgrade → stats increase
-    → Next wave (harder)
-    → ... loop until death ...
-    → Game over screen (score + high score)
-    → Restart → back to Run Start
-```
-
-The high score persists across all restarts and game sessions, providing a long-term progression target.

@@ -60,6 +60,7 @@ nav:
     - Combat System: mechanics/combat.md
     - Enemy System: mechanics/enemies.md
     - Wave System: mechanics/waves.md
+    - Swords & Weapons: mechanics/swords.md
     - Upgrade System: mechanics/upgrades.md
     - Scoring & Progression: mechanics/progression.md
   - Technical Architecture:

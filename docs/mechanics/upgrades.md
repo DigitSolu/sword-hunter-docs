@@ -1,10 +1,16 @@
 # Upgrade System
 
-After each cleared wave, the player is presented with a choice of 3 random upgrades. Choosing an upgrade permanently modifies the player's stats for the remainder of the run.
+The original Sword Hunter features multiple progression layers beyond simple stat boosts. This includes **swords** with unique ultimate powers, **collectible skills** that combine for synergies, **gear sets** with upgrade paths, and **talents** for persistent progression.
+
+*(This page covers the prototype's current in-run upgrade system. See [Swords & Weapons](swords.md) for the weapon system, and [Progression](progression.md) for the full meta-game layer.)*
 
 ---
 
-## Upgrade Constants
+## In-Run Upgrades (Prototype)
+
+After each cleared wave, the player is presented with a choice of 3 random upgrades. Choosing an upgrade permanently modifies the player's stats for the remainder of the run.
+
+### Upgrade Constants
 
 All upgrade definitions live in `constants.gd` as an enum and a dictionary:
 
@@ -28,12 +34,10 @@ const UPGRADES := {
 }
 ```
 
----
-
-## Upgrade Effects
+### Upgrade Effects
 
 | Upgrade | Stat Modified | Effect | Stacking |
-|---|---|---|---|
+|:--------|:-------------|:-------|:---------|
 | ATTACK_POWER | `player_attack_damage` | × 1.20 (multiplicative) | Yes, compounds |
 | ATTACK_SPEED | `player_attack_cooldown` | × 0.85 (multiplicative haste) | Yes, compounds |
 | MAX_HEALTH | `player_max_hp` | +30 flat | Yes, additive |
@@ -41,9 +45,7 @@ const UPGRADES := {
 | LIFE_STEAL | `player_life_steal` | +0.05 (capped at 0.30) | Yes, additive to cap |
 | ATTACK_RANGE | `player_attack_range` | × 1.15 (multiplicative) | Yes, compounds |
 
----
-
-## Implementation
+### Implementation
 
 Upgrades are applied through `game_state.gd:apply_upgrade()`:
 
@@ -93,13 +95,11 @@ player_life_steal = min(player_life_steal + 0.05, 0.30)
 
 This means the first 6 LIFE_STEAL upgrades are effective; all subsequent ones are wasted picks.
 
----
-
-## Upgrade Menu Flow
+### Upgrade Menu Flow
 
 The upgrade menu is implemented in `upgrade_menu.gd` (a `CanvasLayer`).
 
-### Trigger
+#### Trigger
 
 When a wave is cleared:
 
@@ -110,7 +110,7 @@ func _on_wave_cleared(wave_number: int):
     upgrade_menu.show_upgrades()
 ```
 
-### Generation
+#### Generation
 
 `show_upgrades()` shuffles all 6 upgrade types and picks the first 3:
 
@@ -123,16 +123,15 @@ func _generate_options():
         options.append(all_upgrades[i])
 ```
 
-### UI Building
+#### UI Building
 
 Each option is rendered as a `Button` with:
-
 - Text showing the upgrade name and description
 - Custom minimum size of 400×100
 - A `StyleBoxFlat` background tinted with the upgrade's `icon_color` at 30% alpha (60% on hover)
 - Rounded corners (radius 8)
 
-### Selection Flow
+#### Selection Flow
 
 1. Game is paused (`get_tree().paused = true`)
 2. Player clicks an upgrade button
@@ -154,9 +153,19 @@ func _on_upgrade_chosen(upgrade_type: Constants.UpgradeType):
     get_tree().call_group("game_manager", "start_next_wave")
 ```
 
----
+## Future Expansion: Full Original Game Systems
 
-## Upgrade Strategy Notes
+The original Sword Hunter features these systems (not yet in prototype):
+
+| System | Status | Description |
+|:-------|:-------|:------------|
+| **Swords** | 🔲 Planned | Multiple swords with unique ultimate powers. See [Swords & Weapons](swords.md). |
+| **Skills** | 🔲 Planned | Collectible and combinable active skills with varied effects. |
+| **Gear Sets** | 🔲 Planned | Equip armor/accessories with set bonuses. Upgrade gear to improve stats. |
+| **Talents** | 🔲 Planned | Persistent passives earned through play. Improve stats and unlock traits across runs. |
+| **Energy System** | 🔲 Planned | Stamina/energy costs per run. Regenerates over time for short sessions. |
+
+### Upgrade Strategy Notes
 
 - **ATTACK_POWER** and **ATTACK_SPEED** compound multiplicatively, making them powerful when stacked.
 - **MAX_HEALTH** provides burst protection and a free 30 HP heal per pick.
