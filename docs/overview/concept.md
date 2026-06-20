@@ -2,12 +2,12 @@
 
 ## Concept
 
-**Sword Hunter** is a portrait-mode mobile action RPG where the player character stands rooted at the bottom of the screen while waves of enemies descend from the top. Combat blends automatic attacks with manual taps and drags, creating a satisfying rhythm of positioning, striking, and upgrading. The game is inspired by the original *Sword Hunter* by Potato Play, reimagined as a clean, extensible Godot 4.3+ project built entirely with procedural colored shapes — no external art assets required.
+**Sword Hunter** is a portrait-mode mobile action RPG where the player character stands rooted at the bottom of the screen while waves of enemies descend from the top. Combat is entirely manual — every swing requires a deliberate tap, and every dodge a quick swipe — creating a satisfying rhythm of positioning, striking, dashing, and upgrading. The game is inspired by the original *Sword Hunter* by Potato Play, reimagined as a clean, extensible Godot 4.3+ project built entirely with procedural colored shapes — no external art assets required.
 
 The core experience revolves around three pillars:
 
-1. **Auto-attack on contact** — The hero swings their sword automatically when an enemy enters attack range, keeping the action flowing.
-2. **Tap to attack** — Players can also tap enemies directly for faster, targeted strikes, adding a layer of skill expression.
+1. **Tap to attack** — Quick taps trigger sword swings, dealing damage to all enemies within the attack arc. No auto-attack — every hit is deliberate.
+2. **Swipe to dash** — Quick flicks make the character lunge in the swipe direction with full invincibility, providing a high-skill defensive tool.
 3. **Rogue-lite upgrades** — After clearing each wave, players choose 1 of 3 random upgrades, building a unique loadout over the course of a run.
 
 ## Target Audience
@@ -22,7 +22,7 @@ The core experience revolves around three pillars:
 ## Design Goals
 
 ### Touch-First Controls
-Every interaction is designed for thumbs. The player drags left/right to move, taps to attack, and — in a planned feature — holds and flicks toward an enemy for a directional dash attack. There is no virtual joystick; the entire control scheme is built around direct touch.
+Every interaction is designed for thumbs. The player **drags** left/right to move, **taps** to attack, and **swipes** quickly to dash with invincibility. There is no virtual joystick; the entire control scheme is built around three natural touch gestures.
 
 ### Short Sessions
 A single run from wave 1 to game over should last roughly **10–15 minutes**. Wave count is infinite, with difficulty scaling so that average runs fall into this sweet spot. Quick retries keep the player engaged.
@@ -36,7 +36,7 @@ Even with procedurally generated shapes, combat must feel punchy. This means:
 - Clear visual separation between attack wind-up, impact, and recovery
 
 ### Easy to Pick Up
-No tutorial wall. The player can start the first wave within seconds of launching the app. Controls are discoverable through play: drag to move, tap to attack, and the upgrade screen presents three clear choices with simple descriptions.
+No tutorial wall. The player can start the first wave within seconds of launching the app. Controls are discoverable through play: drag to move, tap to attack, swipe to dash, and the upgrade screen presents three clear choices with simple descriptions.
 
 ## Visual Direction
 
